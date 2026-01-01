@@ -1,0 +1,26 @@
+services:
+    jellyseer:
+        image:ghcr.io/fallenbagel/jellyseer::latest
+        container_name: jellyseer
+        hostname: jellyseer
+        networks:
+            - mediarr
+        environment:
+            - PUID=1000
+            - PGID=1000
+            - TZ=America/New_York
+        ports:
+            - 5055:5055
+        volumes:
+            - ./configs/jellyseearr:/app/config
+        restart: unless-stopped
+        depends_on:
+            - sonarr
+            - radarr
+    prowlarr:
+        image: lscr.io/linuxserver/prowlarr:latest
+        container_name: prowlarr
+        hostname: prowlarr
+        networks:
+            mediaarr
+        environment
