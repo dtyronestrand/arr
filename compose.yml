@@ -1,26 +1,108 @@
 services:
-    jellyseer:
-        image:ghcr.io/fallenbagel/jellyseer::latest
-        container_name: jellyseer
-        hostname: jellyseer
-        networks:
-            - mediarr
-        environment:
-            - PUID=1000
-            - PGID=1000
-            - TZ=America/New_York
-        ports:
-            - 5055:5055
-        volumes:
-            - ./configs/jellyseearr:/app/config
-        restart: unless-stopped
-        depends_on:
-            - sonarr
-            - radarr
-    prowlarr:
-        image: lscr.io/linuxserver/prowlarr:latest
-        container_name: prowlarr
-        hostname: prowlarr
-        networks:
-            mediaarr
-        environment
+  gluetun:
+    image: qmcgaw/gluetun
+    container_name: gluetun
+    restart: always
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - 8888:8888/tcp
+      - 8388:8388/tcp
+      - 8388:8388/udp
+      - 5055:5055
+      - 9696:9696
+      - 8080:8080/tcp
+      - 6881:6881/tcp
+      - 6881:6881/udp
+      - 8989:8989
+      - 7878:7878
+      - 5656:5656
+    volumes:
+      - /opt/appdata/gluetun:/gluetun
+    environment:
+      - VPN_SERVICE_PROVIDER=mullvad
+      - VPN_TYPE=wireguard
+      - TZ=America/New_York
+    Wireguard:
+      - WIREGUARD_PRIVATE_KEY=QMhzsay22l9uYBrlECk1X2iTp7Co5HuW3TbJYv2UJXw=
+      - WIREGUARD_ADDRESSES=10.70.65.146/32 
+  jellyseer:
+    image: ghcr.io/fallenbagel/jellyseer::latest
+    container_name: jellyseer
+    hostname: jellyseer
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - /opt/appdata/jellyseearr:/app/config
+    restart: unless-stopped
+    depends_on:
+      - sonarr
+      - radarr
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    hostname: prowlarr
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - GUID=1000
+      - TZ=America/New_York
+    volumes:
+      - /opt/appdata/prowlarr:/config
+    restart: unless-stopped
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - GUID=1000
+      - TZ=America/New_York
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    volumes:
+      - /opt/appdata/qbit:/config
+      - /mnt/storage/ten_terra/data/downloads:/data/downloads
+    restart: unless-stopped
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - GUID=1000
+      - TZ=America/New_York
+    volumes:
+      - /opt/appdata/sonarr:/config
+      - /mnt/storage/ten_terra/data:/data
+    restart: unless-stopped
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - GUID=1000
+      - TZ=America/New_York
+    volumes:
+      - /opt/appdata/radarr:/config
+      - /mnt/storage/ten_terra/data:/data
+    restart: unless-stopped
+  kapowarr:
+    image: mrcas/kapowarr:latest
+    container_name: kapowarr
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - GUID=1000
+      - TZ=America/New_York
+    volumes:
+      - /opt/appdata/kapowarr:/app/db
+      - /mnt/storage/ten_terra/data:/data
+
+
